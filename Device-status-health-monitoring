@@ -1,0 +1,76 @@
+import requests
+import json
+import urllib3
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
+# Replace with your Tufin SecureTrack server details
+TUFN_SERVER = "https://<tufin-server-hostname>"
+USERNAME = "<your-username>"
+PASSWORD = "<your-password>"
+
+# --- Login and get session cookie ---
+def get_session_token():
+    url = f"{TUFN_SERVER}/securetrack/api/login"
+    response = requests.post(url, auth=(USERNAME, PASSWORD), verify=False)
+    if response.status_code == 200:
+        return response.cookies
+    else:
+        raise Exception(f"Login failed: {response.status_code} {response.text}")
+
+# --- Get device list and status ---
+def get_device_status(cookies):
+    url = f"{TUFN_SERVER}/securetrack/api/devices/"
+    response = requests.get(url, cookies=cookies, verify=False)
+    if response.status_code == 200:
+        devices = response.json().get("devices", [])
+        for device in devices:
+            print(f"Device: {device['name']}")
+            print(f"  ID: {device['id']}")
+            print(f"  Status: {device.get('status', 'Unknown')}")
+            print(f"  IP: {device.get('ip', 'N/A')}")
+            print(f"  Vendor: {device.get('vendor', 'N/A')}")
+            print("-" * 40)
+    else:
+        raise Exception(f"Failed to fetch devices: {response.status_code} {response.text}")
+
+# --- Get license info ---
+def get_license_info(cookies):
+    url = f"{TUFN_SERVER}/securetrack/api/licenses/"
+    response = requests.get(url, cookies=cookies, verify=False)
+    if response.status_code == 200:
+        licenses = response.json().get("licenses", [])
+        for lic in licenses:
+            print(f"License Type: {lic.get('type')}")
+            print(f"  Expiry: {lic.get('expiration_date')}")
+            print(f"  Devices Allowed: {lic.get('device_limit')}")
+            print(f"  Devices Used: {lic.get('used_devices')}")
+            print("-" * 40)
+    else:
+        raise Exception(f"Failed to fetch licenses: {response.status_code} {response.text}")
+
+# --- Get system health metrics ---
+def get_system_health(cookies):
+    url = f"{TUFN_SERVER}/securetrack/api/system/health"
+    response = requests.get(url, cookies=cookies, verify=False)
+    if response.status_code == 200:
+        health = response.json()
+        print("System Health Metrics:")
+        print(f"  CPU Usage: {health.get('cpu_usage', 'N/A')}%")
+        print(f"  Memory Usage: {health.get('memory_usage', 'N/A')}%")
+        print(f"  Disk Usage: {health.get('disk_usage', 'N/A')}%")
+        print("-" * 40)
+    else:
+        raise Exception(f"Failed to fetch system health: {response.status_code} {response.text}")
+
+if __name__ == "__main__":
+    try:
+        cookies = get_session_token()
+        print("\n=== Device Status ===")
+        get_device_status(cookies)
+        print("\n=== License Information ===")
+        get_license_info(cookies)
+        print("\n=== System Health ===")
+        get_system_health(cookies)
+    except Exception as e:
+        print(f"Error: {e}")
